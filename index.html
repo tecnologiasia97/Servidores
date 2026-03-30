@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VALLENET — Sistema de Monitoreo Servidores</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #151d2e;
+    --border: #1e2a42;
+    --border-glow: #2563eb33;
+    --text-primary: #e8edf5;
+    --text-secondary: #7a8ba7;
+    --text-muted: #4a5a74;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #10b981;
+    --accent-yellow: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-purple: #8b5cf6;
+    --accent-pink: #ec4899;
+    --gradient-blue: linear-gradient(135deg, #3b82f6, #06b6d4);
+    --gradient-green: linear-gradient(135deg, #10b981, #06b6d4);
+    --gradient-red: linear-gradient(135deg, #ef4444, #f59e0b);
+    --gradient-purple: linear-gradient(135deg, #8b5cf6, #ec4899);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow-glow: 0 0 40px rgba(59,130,246,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(59,130,246,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139,92,246,0.04) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+  .app { position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  .header {
+    padding: 24px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(10,14,23,0.7);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: var(--gradient-blue); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; box-shadow: 0 0 24px rgba(59,130,246,0.3);
+  }
+  .logo h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo h1 span { background: var(--gradient-blue); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header-status { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-secondary); }
+  .live-dot {
+    width: 8px; height: 8px; background: var(--accent-green); border-radius: 50%;
+    display: inline-block; animation: pulse-dot 2s ease-in-out infinite;
+    box-shadow: 0 0 10px rgba(16,185,129,0.5);
+  }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  /* ── Add Server Form ── */
+  .add-server-section {
+    padding: 28px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(21,29,46,0.4);
+  }
+  .add-server-form { display: flex; align-items: flex-end; gap: 14px; max-width: 1100px; flex-wrap: wrap; }
+  .input-group { position: relative; }
+  .input-group label {
+    display: block; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text-muted); margin-bottom: 6px;
+  }
+  .input-wrapper {
+    display: flex; align-items: center;
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .input-wrapper:focus-within { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+  .input-prefix {
+    padding: 0 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text-muted);
+    border-right: 1px solid var(--border); background: rgba(0,0,0,0.15);
+    height: 46px; display: flex; align-items: center; white-space: nowrap;
+  }
+  .input-wrapper input, .input-wrapper select {
+    background: transparent; border: none; outline: none;
+    color: var(--text-primary); font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; padding: 12px 14px; height: 46px;
+  }
+  .input-wrapper select { cursor: pointer; }
+  .input-wrapper select option { background: var(--bg-secondary); color: var(--text-primary); }
+  .input-wrapper input::placeholder { color: var(--text-muted); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border: none; border-radius: var(--radius-sm);
+    font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap; height: 46px;
+  }
+  .btn-primary { background: var(--gradient-blue); color: #fff; box-shadow: 0 4px 16px rgba(59,130,246,0.3); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(59,130,246,0.4); }
+  .btn-save { background: var(--gradient-green); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.25); height: auto; padding: 7px 16px; font-size: 12px; }
+  .btn-save:hover { transform: translateY(-1px); }
+  .btn-cancel { background: rgba(255,255,255,0.04); color: var(--text-secondary); border: 1px solid var(--border); height: auto; padding: 7px 14px; font-size: 12px; }
+  .btn-cancel:hover { background: rgba(239,68,68,0.1); color: var(--accent-red); border-color: rgba(239,68,68,0.3); }
+  .btn-danger-sm { background: rgba(239,68,68,0.1); color: var(--accent-red); border: 1px solid rgba(239,68,68,0.2); height: auto; padding: 7px 14px; font-size: 12px; }
+  .btn-danger-sm:hover { background: rgba(239,68,68,0.2); }
+
+  .main { padding: 32px 40px; }
+
+  /* ── Back button bar ── */
+  .back-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; animation: fadeInUp 0.3s ease; }
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--bg-card);
+    color: var(--text-secondary); font-family: 'Outfit', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-back:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(59,130,246,0.06); }
+  .back-bar .detail-title {
+    font-size: 18px; font-weight: 700; color: var(--text-primary);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  /* ═══════════════════════════════════
+     HOME GRID — Summary Cards
+     ═══════════════════════════════════ */
+  .server-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr));
+    gap: 20px; animation: fadeInUp 0.5s ease;
+  }
+  .server-summary {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0; transition: all 0.3s;
+    position: relative; overflow: hidden; cursor: pointer;
+  }
+  .server-summary:hover { border-color: var(--accent-blue); box-shadow: 0 0 40px rgba(59,130,246,0.1), 0 8px 32px rgba(0,0,0,0.3); transform: translateY(-2px); }
+  .server-summary::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--gradient-blue); opacity: 0; transition: opacity 0.3s;
+  }
+  .server-summary:hover::before { opacity: 1; }
+  .server-summary.offline-card { opacity: 0.7; }
+  .server-summary.offline-card::before { background: var(--gradient-red); }
+  .server-summary.offline-card:hover::before { opacity: 1; }
+  .server-summary.loading-card::before { background: var(--accent-yellow); opacity: 1; animation: pulse-dot 1.5s ease-in-out infinite; }
+
+  .summary-header { padding: 20px 22px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .summary-name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .summary-name .status-indicator { width: 9px; height: 9px; }
+  .summary-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+  .server-summary:hover .summary-actions { opacity: 1; }
+  .summary-actions button {
+    width: 28px; height: 28px; border-radius: 8px; border: none;
+    font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .summary-actions .sa-edit { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+  .summary-actions .sa-edit:hover { background: rgba(59,130,246,0.3); }
+  .summary-actions .sa-remove { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+  .summary-actions .sa-remove:hover { background: rgba(239,68,68,0.3); }
+
+  .summary-meta { padding: 0 22px 14px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; flex-wrap: wrap; }
+
+  .summary-metrics { padding: 0 22px 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .summary-metric { background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); padding: 14px; text-align: center; }
+  .summary-metric .sm-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 6px; }
+  .summary-metric .sm-value { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; transition: color 0.4s; }
+  .summary-metric .sm-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.06); border-radius: 100px; overflow: hidden; margin-top: 8px; }
+  .summary-metric .sm-bar-fill { height: 100%; border-radius: 100px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1), background 0.4s; }
+
+  .summary-net {
+    padding: 12px 22px 16px;
+    display: flex; align-items: center; gap: 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .summary-net .sn-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-muted); display: flex; align-items: center; gap: 5px;
+  }
+  .summary-net .sn-values { display: flex; gap: 14px; flex: 1; }
+  .summary-net .sn-up { color: var(--accent-green); transition: color 0.3s; }
+  .summary-net .sn-down { color: var(--accent-blue); transition: color 0.3s; }
+
+  .summary-footer {
+    padding: 12px 22px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .summary-footer .sf-info { display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary-footer .sf-open { color: var(--accent-blue); font-weight: 600; display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity 0.2s; }
+  .server-summary:hover .sf-open { opacity: 1; }
+
+  .summary-state { padding: 30px 22px; text-align: center; color: var(--text-muted); }
+  .summary-state .state-icon { font-size: 28px; margin-bottom: 8px; }
+  .summary-state .state-msg { font-size: 13px; }
+
+  /* ── Shared Components ── */
+  .status-indicator {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent-green); box-shadow: 0 0 8px rgba(16,185,129,0.5);
+    display: inline-block;
+  }
+  .status-indicator.offline { background: var(--accent-red); box-shadow: 0 0 8px rgba(239,68,68,0.5); }
+  .status-indicator.loading { background: var(--accent-yellow); box-shadow: 0 0 8px rgba(245,158,11,0.5); animation: pulse-dot 1s ease-in-out infinite; }
+  .api-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 100px;
+    font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px;
+  }
+  .api-badge.v2 { background: rgba(245,158,11,0.15); color: var(--accent-yellow); }
+  .api-badge.v3 { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+  .api-badge.v4 { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(6px); z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px;
+    width: 480px; max-width: 95vw;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    animation: modalSlide 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes modalSlide { from{opacity:0;transform:translateY(20px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .modal h2 .icon { font-size: 20px; }
+  .modal .subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+  .modal .field { margin-bottom: 18px; }
+  .modal .field label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: 6px; }
+  .modal .field .input-wrapper { width: 100%; }
+  .modal .field .input-wrapper input, .modal .field .input-wrapper select { width: 100%; }
+  .modal-actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .modal-actions-left { display: flex; gap: 10px; }
+  .modal-actions-right { display: flex; gap: 10px; }
+
+  /* ── Detail Dashboard Cards ── */
+  .dashboard {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px; animation: fadeInUp 0.5s ease;
+  }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px; transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; opacity: 0; transition: opacity 0.3s; }
+  .card:hover { border-color: var(--border-glow); box-shadow: var(--shadow-glow); }
+  .card:hover::before { opacity: 1; }
+  .card.blue::before { background: var(--gradient-blue); }
+  .card.green::before { background: var(--gradient-green); }
+  .card.red::before { background: var(--gradient-red); }
+  .card.purple::before { background: var(--gradient-purple); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .card-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+  .card-title .icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .card-title .icon.blue { background: rgba(59,130,246,0.12); }
+  .card-title .icon.cyan { background: rgba(6,182,212,0.12); }
+  .card-title .icon.green { background: rgba(16,185,129,0.12); }
+  .card-title .icon.red { background: rgba(239,68,68,0.12); }
+  .card-title .icon.purple { background: rgba(139,92,246,0.12); }
+  .card-title .icon.yellow { background: rgba(245,158,11,0.12); }
+  .card-title .icon.pink { background: rgba(236,72,153,0.12); }
+  .card-value { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .card-value.blue { color: var(--accent-blue); }
+  .card-value.green { color: var(--accent-green); }
+  .card-value.purple { color: var(--accent-purple); }
+  .progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.05); border-radius: 100px; overflow: hidden; margin-top: 12px; }
+  .progress-fill { height: 100%; border-radius: 100px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  @keyframes val-flash { 0%{color:var(--accent-cyan)} 100%{color:inherit} }
+  .value-changed { animation: val-flash 0.6s ease-out; }
+  .progress-fill.blue { background: var(--gradient-blue); }
+  .progress-fill.green { background: var(--gradient-green); }
+  .progress-fill.purple { background: var(--gradient-purple); }
+  .metric-rows { display: flex; flex-direction: column; gap: 10px; }
+  .metric-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: rgba(0,0,0,0.15); border-radius: var(--radius-sm); font-size: 13px; }
+  .metric-row .label { color: var(--text-secondary); font-weight: 500; }
+  .metric-row .value { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; color: var(--text-primary); }
+  .process-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .process-table th { text-align: left; padding: 8px 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; font-size: 10px; border-bottom: 1px solid var(--border); }
+  .process-table td { padding: 7px 10px; font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); font-size: 11px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .process-table tr:hover td { color: var(--text-primary); background: rgba(255,255,255,0.02); }
+  .card.span-2 { grid-column: span 2; }
+
+  /* ── Misc ── */
+  .empty-state { text-align: center; padding: 80px 40px; color: var(--text-muted); }
+  .empty-state .icon-big { width: 80px; height: 80px; margin: 0 auto 24px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+  .empty-state h3 { font-size: 20px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+  .alert-bar { padding: 12px 20px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; margin-bottom: 20px; display: none; align-items: center; gap: 10px; animation: fadeInUp 0.3s ease; }
+  .alert-bar.error { display: flex; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--accent-red); }
+  .alert-bar.success { display: flex; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--accent-green); }
+  .alert-bar.info { display: flex; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--accent-blue); }
+  .info-tip { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-family: 'JetBrains Mono', monospace; line-height: 1.7; }
+  .refresh-timer { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .badge { padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .badge.ok { background: rgba(16,185,129,0.12); color: var(--accent-green); }
+  .badge.warn { background: rgba(245,158,11,0.12); color: var(--accent-yellow); }
+  .badge.crit { background: rgba(239,68,68,0.12); color: var(--accent-red); }
+  .detect-log { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); padding: 10px 14px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); margin-bottom: 20px; max-height: 120px; overflow-y: auto; display: none; line-height: 1.8; }
+  .detect-log.visible { display: block; }
+  .detect-log .ok { color: var(--accent-green); }
+  .detect-log .fail { color: var(--accent-red); }
+  .detect-log .info { color: var(--accent-cyan); }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+  /* ── Login Screen ── */
+  .login-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg-primary);
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn 0.3s ease;
+  }
+  .login-overlay::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 30%, rgba(59,130,246,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 70%, rgba(139,92,246,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .login-box {
+    position: relative; z-index: 1;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 48px 40px 40px;
+    width: 420px; max-width: 92vw;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5), 0 0 60px rgba(59,130,246,0.08);
+    animation: modalSlide 0.5s cubic-bezier(0.16,1,0.3,1);
+    text-align: center;
+  }
+  .login-box .login-logo {
+    width: 64px; height: 64px; margin: 0 auto 20px;
+    background: var(--gradient-blue); border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; box-shadow: 0 0 40px rgba(59,130,246,0.3);
+  }
+  .login-box h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .login-box h2 span { background: var(--gradient-blue); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .login-box .login-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
+  .login-field { margin-bottom: 18px; text-align: left; }
+  .login-field label {
+    display: block; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text-muted); margin-bottom: 6px;
+  }
+  .login-field .input-wrapper { width: 100%; }
+  .login-field .input-wrapper input { width: 100%; font-size: 15px; padding: 14px 16px; height: 50px; }
+  .login-btn {
+    width: 100%; padding: 14px; border: none; border-radius: var(--radius-sm);
+    background: var(--gradient-blue); color: #fff;
+    font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; margin-top: 8px;
+    box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+    letter-spacing: 0.3px;
+  }
+  .login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(59,130,246,0.45); }
+  .login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .login-error {
+    margin-top: 16px; padding: 10px 14px; border-radius: var(--radius-sm);
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2);
+    color: var(--accent-red); font-size: 13px; display: none;
+    animation: fadeInUp 0.3s ease;
+  }
+  .login-error.visible { display: block; }
+  .login-loading { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Logout button in header */
+  .btn-logout {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: rgba(255,255,255,0.04);
+    color: var(--text-secondary); font-family: 'Outfit', sans-serif;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-logout:hover { background: rgba(239,68,68,0.1); color: var(--accent-red); border-color: rgba(239,68,68,0.3); }
+
+  @media (max-width: 900px) {
+    .header, .add-server-section, .main { padding-left: 16px; padding-right: 16px; }
+    .add-server-form { flex-direction: column; align-items: stretch; }
+    .add-server-form .input-group { width: 100% !important; }
+    .card.span-2 { grid-column: span 1; }
+    .dashboard { grid-template-columns: 1fr; }
+    .server-grid { grid-template-columns: 1fr; }
+    .modal { padding: 24px; }
+    .login-box { padding: 36px 24px 32px; }
+  }
+</style>
+</head>
+<body>
+<!-- Login Screen -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">⚡</div>
+    <h2><span>VALLENET</span> Monitoreo</h2>
+    <p class="login-sub">Inicia sesión para acceder al sistema de monitoreo</p>
+    <div class="login-field">
+      <label>Usuario</label>
+      <div class="input-wrapper">
+        <input type="text" id="loginUser" placeholder="Usuario" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()" />
+      </div>
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <div class="input-wrapper">
+        <input type="password" id="loginPass" placeholder="••••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">Iniciar sesión</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div class="app" id="appMain" style="display:none">
+  <header class="header">
+    <div class="logo" onclick="goHome()">
+      <div class="logo-icon">⚡</div>
+      <h1><span>VALLENET</span> Monitoreo</h1>
+    </div>
+    <div class="header-status">
+      <span class="refresh-timer" id="refreshTimer">Actualización: --s</span>
+      <span><span class="live-dot"></span> En vivo</span>
+      <span id="userDisplay" style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-cyan)"></span>
+      <button class="btn-logout" onclick="doLogout()">🚪 Salir</button>
+    </div>
+  </header>
+
+  <section class="add-server-section">
+    <div class="add-server-form">
+      <div class="input-group" style="width:170px">
+        <label>Modo de conexión</label>
+        <div class="input-wrapper">
+          <select id="serverMode" onchange="toggleAddMode()">
+            <option value="ip">IP + Puerto</option>
+            <option value="url">URL (túnel/proxy)</option>
+          </select>
+        </div>
+      </div>
+      <div id="addModeIp" style="display:flex;gap:14px;flex:2;min-width:300px;flex-wrap:wrap">
+        <div class="input-group" style="flex:2;min-width:200px">
+          <label>Dirección IP del servidor</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">http://</span>
+            <input type="text" id="serverIp" placeholder="192.168.1.100" onkeydown="if(event.key==='Enter')addServer()" />
+          </div>
+        </div>
+        <div class="input-group" style="width:110px">
+          <label>Puerto</label>
+          <div class="input-wrapper">
+            <input type="text" id="serverPort" placeholder="61208" value="61208" />
+          </div>
+        </div>
+      </div>
+      <div id="addModeUrl" style="display:none;flex:2;min-width:300px">
+        <div class="input-group" style="width:100%">
+          <label>URL completa (Cloudflare Tunnel, Nginx, etc.)</label>
+          <div class="input-wrapper">
+            <span class="input-prefix">🔗</span>
+            <input type="text" id="serverUrl" placeholder="https://glances.midominio.com" onkeydown="if(event.key==='Enter')addServer()" style="width:100%" />
+          </div>
+        </div>
+      </div>
+      <div class="input-group" style="width:150px">
+        <label>Versión API</label>
+        <div class="input-wrapper">
+          <select id="serverApiVersion">
+            <option value="auto">Auto-detectar</option>
+            <option value="4">v4 (Glances 4.x)</option>
+            <option value="3" selected>v3 (Glances 3.x)</option>
+            <option value="2">v2 (Glances 2.x)</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group" style="width:170px">
+        <label>Nombre (opcional)</label>
+        <div class="input-wrapper">
+          <input type="text" id="serverName" placeholder="Servidor-1" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addServer()">
+        <span>＋</span> Agregar
+      </button>
+    </div>
+    <div class="info-tip">
+      💡 <strong>glances -w</strong> para iniciar en modo web &nbsp;|&nbsp;
+      🌐 Usa <strong>URL</strong> para túneles sin puerto &nbsp;|&nbsp;
+      🔄 Auto-detecta API v4 → v3 → v2
+    </div>
+  </section>
+
+  <main class="main">
+    <div id="alertBar" class="alert-bar"></div>
+    <div id="detectLog" class="detect-log"></div>
+    <div id="dashboardContent">
+      <div class="empty-state">
+        <div class="icon-big">📡</div>
+        <h3>Sin servidores configurados</h3>
+        <p>Agrega la IP o URL de un servidor con Glances activo para comenzar el monitoreo.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="editModal" style="display:none"></div>
+
+<script>
+/* ═══════════════════════════════════
+   AUTH — Login por usuario via Supabase REST API
+   Sin dependencias externas, solo fetch
+   ═══════════════════════════════════ */
+var SUPABASE_URL = 'https://supabase.iavnet.org';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzMxMTM4NzIsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.vMA61f_236RnZtIFtWpcHtugFi6KI8LgQtOD1wMmLn0';
+var _INTERNAL_DOMAIN = 'glances.local';
+var _SESSION_KEY = 'glances_auth_session';
+
+function _usernameToEmail(username) {
+  return username.trim().toLowerCase() + '@' + _INTERNAL_DOMAIN;
+}
+
+function _getDisplayName(user) {
+  if (user && user.user_metadata) {
+    if (user.user_metadata.display_name) return user.user_metadata.display_name;
+    if (user.user_metadata.username) return user.user_metadata.username;
+  }
+  if (user && user.email) return user.email.split('@')[0];
+  return 'Usuario';
+}
+
+function _saveSession(session) {
+  try { localStorage.setItem(_SESSION_KEY, JSON.stringify(session)); } catch(e) {}
+}
+function _loadSession() {
+  try { return JSON.parse(localStorage.getItem(_SESSION_KEY)); } catch(e) { return null; }
+}
+function _clearSession() {
+  try { localStorage.removeItem(_SESSION_KEY); } catch(e) {}
+}
+
+// Verificar si una sesión guardada sigue siendo válida
+async function checkSession() {
+  var saved = _loadSession();
+  if (saved && saved.access_token) {
+    try {
+      var res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + saved.access_token
+        }
+      });
+      if (res.ok) {
+        var user = await res.json();
+        showApp(user);
+        return;
+      }
+      // Token expirado — intentar refresh
+      if (saved.refresh_token) {
+        var ref = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+          body: JSON.stringify({ refresh_token: saved.refresh_token })
+        });
+        if (ref.ok) {
+          var newSession = await ref.json();
+          _saveSession(newSession);
+          showApp(newSession.user);
+          return;
+        }
+      }
+    } catch(e) {}
+    _clearSession();
+  }
+  showLogin();
+}
+
+function showApp(user) {
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('appMain').style.display = 'block';
+  document.getElementById('userDisplay').textContent = '👤 ' + _getDisplayName(user);
+  if (typeof initApp === 'function') initApp();
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('appMain').style.display = 'none';
+  var u = document.getElementById('loginUser');
+  var p = document.getElementById('loginPass');
+  if (u) u.value = '';
+  if (p) p.value = '';
+  document.getElementById('loginError').classList.remove('visible');
+  setTimeout(function() { if (u) u.focus(); }, 200);
+}
+
+async function doLogin() {
+  var username = document.getElementById('loginUser').value.trim();
+  var pass = document.getElementById('loginPass').value;
+  var errEl = document.getElementById('loginError');
+  var btn = document.getElementById('loginBtn');
+
+  if (!username || !pass) {
+    errEl.textContent = 'Ingresa usuario y contraseña.';
+    errEl.classList.add('visible'); return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="login-loading"></span> Verificando...';
+  errEl.classList.remove('visible');
+
+  try {
+    var res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ email: _usernameToEmail(username), password: pass })
+    });
+    var result = await res.json();
+
+    if (!res.ok || result.error) {
+      errEl.textContent = 'Usuario o contraseña incorrectos.';
+      errEl.classList.add('visible');
+      btn.disabled = false; btn.textContent = 'Iniciar sesión';
+      return;
+    }
+
+    _saveSession(result);
+    showApp(result.user);
+  } catch(e) {
+    errEl.textContent = 'Error de conexión con el servidor.';
+    errEl.classList.add('visible');
+    btn.disabled = false; btn.textContent = 'Iniciar sesión';
+  }
+}
+
+async function doLogout() {
+  var saved = _loadSession();
+  if (saved && saved.access_token) {
+    try {
+      await fetch(SUPABASE_URL + '/auth/v1/logout', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + saved.access_token }
+      });
+    } catch(e) {}
+  }
+  _clearSession();
+  showLogin();
+  if (typeof stopAutoRefresh === 'function') stopAutoRefresh();
+}
+
+checkSession();
+</script>
+
+<script>
+var SUPABASE_URL = 'https://supabase.iavnet.org';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzMxMTM4NzIsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.vMA61f_236RnZtIFtWpcHtugFi6KI8LgQtOD1wMmLn0';
+var state = { servers: [], activeServer: null, view: 'home', countdownTimer: null, countdown: 5 };
+
+/* ── Persistencia en Supabase ── */
+function _getAuthToken() {
+  try {
+    var s = JSON.parse(localStorage.getItem('glances_auth_session'));
+    return s && s.access_token ? s.access_token : null;
+  } catch(e) { return null; }
+}
+
+function _getUserId() {
+  try {
+    var s = JSON.parse(localStorage.getItem('glances_auth_session'));
+    return s && s.user && s.user.id ? s.user.id : null;
+  } catch(e) { return null; }
+}
+
+function _supaHeaders() {
+  var token = _getAuthToken();
+  return {
+    'Content-Type': 'application/json',
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': 'Bearer ' + (token || SUPABASE_ANON_KEY),
+    'Prefer': 'return=minimal'
+  };
+}
+
+async function saveServers() {
+  var token = _getAuthToken();
+  var userId = _getUserId();
+  if (!token || !userId) return;
+
+  // Guardar también en localStorage como caché rápido
+  try {
+    localStorage.setItem('vallenet_servers_cache', JSON.stringify(state.servers.map(function(s) {
+      return { id:s.id, ip:s.ip, port:s.port, name:s.name, apiVersion:s.apiVersion, url:s.url||'', mode:s.mode||'ip' };
+    })));
+  } catch(e) {}
+
+  // Sync completo: borrar todo y reinsertar
+  try {
+    // Borrar servidores del usuario
+    await fetch(SUPABASE_URL + '/rest/v1/monitor_servers?user_id=eq.' + userId, {
+      method: 'DELETE',
+      headers: _supaHeaders()
+    });
+
+    // Insertar todos los actuales
+    if (state.servers.length > 0) {
+      var rows = state.servers.map(function(s) {
+        return {
+          id: s.id,
+          user_id: userId,
+          name: s.name,
+          ip: s.ip || '',
+          port: s.port || '',
+          url: s.url || '',
+          mode: s.mode || 'ip',
+          api_version: s.apiVersion
+        };
+      });
+      await fetch(SUPABASE_URL + '/rest/v1/monitor_servers', {
+        method: 'POST',
+        headers: _supaHeaders(),
+        body: JSON.stringify(rows)
+      });
+    }
+  } catch(e) { console.warn('Error guardando en Supabase:', e); }
+}
+
+async function loadServers() {
+  var token = _getAuthToken();
+  var userId = _getUserId();
+
+  // Intentar cargar desde Supabase
+  if (token && userId) {
+    try {
+      var res = await fetch(SUPABASE_URL + '/rest/v1/monitor_servers?user_id=eq.' + userId + '&order=created_at.asc', {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + token
+        }
+      });
+      if (res.ok) {
+        var rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          state.servers = [];
+          rows.forEach(function(r) {
+            state.servers.push({
+              id: r.id,
+              ip: r.ip || '',
+              port: r.port || '',
+              url: r.url || '',
+              mode: r.mode || 'ip',
+              name: r.name || r.ip || r.url || '--',
+              apiVersion: r.api_version || '3',
+              status: 'loading',
+              data: null
+            });
+          });
+          // Actualizar caché local
+          try {
+            localStorage.setItem('vallenet_servers_cache', JSON.stringify(state.servers.map(function(s) {
+              return { id:s.id, ip:s.ip, port:s.port, name:s.name, apiVersion:s.apiVersion, url:s.url||'', mode:s.mode||'ip' };
+            })));
+          } catch(e) {}
+          return;
+        }
+      }
+    } catch(e) { console.warn('Error cargando desde Supabase:', e); }
+  }
+
+  // Fallback: cargar desde caché local
+  try {
+    var saved = JSON.parse(localStorage.getItem('vallenet_servers_cache'));
+    if (!Array.isArray(saved)) return;
+    saved.forEach(function(s) {
+      if (s.mode==='url') { if(!s.url||!s.apiVersion) return; }
+      else { if(!s.ip||!s.port||!s.apiVersion) return; }
+      state.servers.push({ id:s.id||Date.now(), ip:s.ip||'', port:s.port||'', url:s.url||'', mode:s.mode||'ip', name:s.name||(s.mode==='url'?s.url:s.ip), apiVersion:s.apiVersion, status:'loading', data:null });
+    });
+  } catch(e) {}
+}
+
+var _appInitialized = false;
+async function initApp() {
+  if (_appInitialized) return;
+  _appInitialized = true;
+  await loadServers();
+  if (state.servers.length) {
+    renderView();
+    state.servers.forEach(function(s){ fetchServerData(s); });
+    startAutoRefresh();
+  } else {
+    renderView();
+  }
+}
+
+/* ── Utilidades ── */
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmtBytes(b){if(b==null)return'--';var u=['B','KB','MB','GB','TB'],i=0,v=Math.abs(b);while(v>=1024&&i<u.length-1){v/=1024;i++}return v.toFixed(1)+' '+u[i]}
+function fmtRate(b){return b==null?'--':fmtBytes(b)+'/s'}
+function getBadge(p){if(p>=90)return'<span class="badge crit">CRÍTICO</span>';if(p>=70)return'<span class="badge warn">ALERTA</span>';return'<span class="badge ok">OK</span>'}
+function apiBadge(v){return'<span class="api-badge v'+v+'">API v'+v+'</span>'}
+function getBaseUrl(s){return(s.mode==='url'&&s.url)?s.url.replace(/\/+$/,''):('http://'+s.ip+':'+s.port)}
+function getAddrLabel(s){return s.mode==='url'?s.url.replace(/^https?:\/\//,''):(s.ip+':'+s.port)}
+function pctColor(p,colors){return p>=90?'var(--accent-red)':p>=70?'var(--accent-yellow)':(colors||'var(--accent-cyan)')}
+function toggleAddMode(){var m=document.getElementById('serverMode').value;document.getElementById('addModeIp').style.display=m==='ip'?'flex':'none';document.getElementById('addModeUrl').style.display=m==='url'?'block':'none'}
+function showAlert(msg,type){type=type||'error';var b=document.getElementById('alertBar');b.className='alert-bar '+type;b.innerHTML='<span>'+({error:'⚠️',success:'✅',info:'ℹ️'}[type]||'')+'</span> '+msg;setTimeout(function(){b.className='alert-bar'},6000)}
+function logDetect(msg,cls){var el=document.getElementById('detectLog');el.classList.add('visible');el.innerHTML+='<span class="'+(cls||'info')+'">['+new Date().toLocaleTimeString()+']</span> '+msg+'<br>';el.scrollTop=el.scrollHeight}
+function clearDetectLog(){var el=document.getElementById('detectLog');el.innerHTML='';el.classList.remove('visible')}
+
+/* ── API Detection ── */
+function probeApi(target,port,ver,mode){
+  var base=mode==='url'?target.replace(/\/+$/,''):('http://'+target+':'+port);
+  return fetch(base+'/api/'+ver+'/status',{mode:'cors',cache:'no-cache'}).then(function(r){return r.ok?ver:null}).catch(function(){return null});
+}
+async function autoDetect(target,port,mode){
+  clearDetectLog();
+  logDetect('Auto-detectando en <strong>'+(mode==='url'?target:(target+':'+port))+'</strong>','info');
+  for(var i=0,vs=['4','3','2'];i<vs.length;i++){
+    var v=await probeApi(target,port,vs[i],mode);
+    if(v){logDetect('✔ API v'+v+' detectada','ok');return v}
+    logDetect('✘ v'+vs[i]+' no encontrada'+(i<2?', probando v'+vs[i+1]+'...':''),'fail');
+  }
+  logDetect('✘ Ninguna API respondió','fail'); return null;
+}
+
+/* ── CRUD ── */
+async function addServer(){
+  var mode=document.getElementById('serverMode').value, apiSel=document.getElementById('serverApiVersion').value;
+  var name=document.getElementById('serverName').value.trim(), ip='',port='',url='';
+  if(mode==='url'){
+    url=document.getElementById('serverUrl').value.trim();
+    if(!url){showAlert('Ingresa la URL del servidor.');return}
+    if(!/^https?:\/\//i.test(url))url='https://'+url; url=url.replace(/\/+$/,'');
+    if(!name)name=url.replace(/^https?:\/\//,'');
+    if(state.servers.find(function(s){return s.mode==='url'&&s.url===url})){showAlert('Ya registrado.');return}
+  } else {
+    ip=document.getElementById('serverIp').value.trim();port=document.getElementById('serverPort').value.trim()||'61208';
+    if(!name)name=ip; if(!ip){showAlert('Ingresa la IP.');return}
+    if(state.servers.find(function(s){return s.mode!=='url'&&s.ip===ip&&s.port===port})){showAlert('Ya registrado.');return}
+  }
+  var apiVersion=apiSel;
+  if(apiSel==='auto'){showAlert('Detectando API...','info');apiVersion=await autoDetect(mode==='url'?url:ip,port,mode);if(!apiVersion){showAlert('No se detectó la API.');return}showAlert('API v'+apiVersion+' detectada','success')}
+  var srv={id:Date.now(),ip:ip,port:port,url:url,mode:mode,name:name,apiVersion:apiVersion,status:'loading',data:null};
+  state.servers.push(srv);
+  document.getElementById('serverIp').value='';document.getElementById('serverName').value='';document.getElementById('serverUrl').value='';
+  saveServers();renderView();fetchServerData(srv);startAutoRefresh();
+  showAlert('"'+name+'" agregado (API v'+apiVersion+')','success');
+}
+
+async function removeServer(id){
+  var srv=state.servers.find(function(s){return s.id===id});
+  if(srv&&!confirm('¿Eliminar "'+srv.name+'"?'))return;
+  state.servers=state.servers.filter(function(s){return s.id!==id});
+  if(state.activeServer===id){state.activeServer=null;state.view='home'}
+  await saveServers();renderView();if(!state.servers.length)stopAutoRefresh();
+}
+
+/* ── Navigation ── */
+function goHome(){state.view='home';state.activeServer=null;var c=document.getElementById('dashboardContent');c.removeAttribute('data-view');renderView()}
+function openDetail(id){state.view='detail';state.activeServer=id;var c=document.getElementById('dashboardContent');c.removeAttribute('data-view');c.removeAttribute('data-server-id');renderView();window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ── Edit Modal ── */
+function openEditModal(id){
+  var srv=state.servers.find(function(s){return s.id===id});if(!srv)return;
+  var isUrl=srv.mode==='url',m=document.getElementById('editModal');m.style.display='block';
+  m.innerHTML='<div class="modal-overlay" onclick="closeEditModal(event)"><div class="modal" onclick="event.stopPropagation()">'+
+    '<h2><span class="icon">✏️</span> Editar Servidor</h2><p class="subtitle">'+escHtml(srv.name)+'</p>'+
+    '<div class="field"><label>Nombre</label><div class="input-wrapper"><input type="text" id="editName" value="'+escHtml(srv.name)+'"/></div></div>'+
+    '<div class="field"><label>Modo</label><div class="input-wrapper"><select id="editMode" onchange="toggleEditMode()" style="width:100%"><option value="ip"'+(!isUrl?' selected':'')+'>IP + Puerto</option><option value="url"'+(isUrl?' selected':'')+'>URL (túnel)</option></select></div></div>'+
+    '<div id="editModeIp" style="display:'+(isUrl?'none':'block')+'">'+
+      '<div class="field"><label>IP</label><div class="input-wrapper"><span class="input-prefix">http://</span><input type="text" id="editIp" value="'+escHtml(srv.ip||'')+'"/></div></div>'+
+      '<div style="display:flex;gap:14px"><div class="field" style="flex:1"><label>Puerto</label><div class="input-wrapper"><input type="text" id="editPort" value="'+escHtml(srv.port||'61208')+'"/></div></div>'+
+      '<div class="field" style="flex:1"><label>API</label><div class="input-wrapper"><select id="editApiVersion"><option value="auto">Auto</option><option value="4"'+(srv.apiVersion==='4'?' selected':'')+'>v4</option><option value="3"'+(srv.apiVersion==='3'?' selected':'')+'>v3</option><option value="2"'+(srv.apiVersion==='2'?' selected':'')+'>v2</option></select></div></div></div>'+
+    '</div>'+
+    '<div id="editModeUrl" style="display:'+(isUrl?'block':'none')+'">'+
+      '<div class="field"><label>URL</label><div class="input-wrapper"><span class="input-prefix">🔗</span><input type="text" id="editUrl" value="'+escHtml(srv.url||'')+'" style="width:100%"/></div></div>'+
+      '<div class="field"><label>API</label><div class="input-wrapper"><select id="editApiVersionUrl"><option value="auto">Auto</option><option value="4"'+(srv.apiVersion==='4'?' selected':'')+'>v4</option><option value="3"'+(srv.apiVersion==='3'?' selected':'')+'>v3</option><option value="2"'+(srv.apiVersion==='2'?' selected':'')+'>v2</option></select></div></div>'+
+    '</div>'+
+    '<div class="modal-actions"><div class="modal-actions-left"><button class="btn btn-danger-sm" onclick="removeServer('+id+');closeEditModal()">🗑 Eliminar</button></div><div class="modal-actions-right"><button class="btn btn-cancel" onclick="closeEditModal()">Cancelar</button><button class="btn btn-save" onclick="saveEdit('+id+')">✓ Guardar</button></div></div>'+
+  '</div></div>';
+  setTimeout(function(){document.getElementById('editName').focus()},100);
+}
+function toggleEditMode(){var m=document.getElementById('editMode').value;document.getElementById('editModeIp').style.display=m==='ip'?'block':'none';document.getElementById('editModeUrl').style.display=m==='url'?'block':'none'}
+function closeEditModal(e){if(e&&e.target&&!e.target.classList.contains('modal-overlay'))return;var m=document.getElementById('editModal');m.style.display='none';m.innerHTML=''}
+async function saveEdit(id){
+  var srv=state.servers.find(function(s){return s.id===id});if(!srv)return;
+  var newName=document.getElementById('editName').value.trim(),newMode=document.getElementById('editMode').value;
+  var newIp='',newPort='',newUrl='',newApi='';
+  if(newMode==='url'){newUrl=document.getElementById('editUrl').value.trim();newApi=document.getElementById('editApiVersionUrl').value;if(!newUrl){showAlert('URL vacía.');return}if(!/^https?:\/\//i.test(newUrl))newUrl='https://'+newUrl;newUrl=newUrl.replace(/\/+$/,'')}
+  else{newIp=document.getElementById('editIp').value.trim();newPort=document.getElementById('editPort').value.trim();newApi=document.getElementById('editApiVersion').value;if(!newIp||!newPort){showAlert('IP y puerto son obligatorios.');return}}
+  var apiVersion=newApi;
+  if(newApi==='auto'){showAlert('Detectando...','info');apiVersion=await autoDetect(newMode==='url'?newUrl:newIp,newPort,newMode);if(!apiVersion){showAlert('No se detectó API.');return}showAlert('API v'+apiVersion,'success')}
+  var changed=(srv.mode!==newMode||srv.ip!==newIp||srv.port!==newPort||srv.url!==newUrl||srv.apiVersion!==apiVersion);
+  srv.name=newName||(newMode==='url'?newUrl.replace(/^https?:\/\//,''):newIp);srv.mode=newMode;srv.ip=newIp;srv.port=newPort;srv.url=newUrl;srv.apiVersion=apiVersion;
+  if(changed){srv.status='loading';srv.data=null;fetchServerData(srv)}
+  closeEditModal();renderView();saveServers();showAlert('"'+srv.name+'" actualizado','success');
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeEditModal()});
+
+/* ── Fetch Data ── */
+function apiUrl(s,ep){return getBaseUrl(s)+'/api/'+s.apiVersion+'/'+ep}
+function safeFetch(url){return fetch(url,{mode:'cors',cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+async function fetchServerData(server){
+  try{
+    var core=['cpu','mem','memswap','load','fs','network','sensors','uptime','system','processlist'];
+    var extra=parseInt(server.apiVersion)>=3?['diskio','ip','percpu']:[];
+    var all=core.concat(extra);
+    var results=await Promise.allSettled(all.map(function(ep){return safeFetch(apiUrl(server,ep))}));
+    var data={};all.forEach(function(ep,i){data[ep]=results[i].status==='fulfilled'?results[i].value:null});
+    if(parseInt(server.apiVersion)<=2&&data.mem&&data.mem.used===undefined&&data.mem.active!==undefined)data.mem.used=data.mem.active;
+    var srv=state.servers.find(function(s){return s.id===server.id});
+    if(srv){srv.data=data;srv.status='online';renderView()}
+  }catch(e){
+    var srv2=state.servers.find(function(s){return s.id===server.id});
+    if(srv2){srv2.status='offline';renderView()}
+  }
+}
+function startAutoRefresh(){stopAutoRefresh();state.countdown=5;updateCountdown();state.countdownTimer=setInterval(function(){state.countdown--;updateCountdown();if(state.countdown<=0){state.servers.forEach(function(s){fetchServerData(s)});state.countdown=5}},1000)}
+function stopAutoRefresh(){if(state.countdownTimer)clearInterval(state.countdownTimer)}
+function updateCountdown(){document.getElementById('refreshTimer').textContent='Actualización: '+state.countdown+'s'}
+
+/* ── DOM Patching ── */
+function patchText(el,val){if(!el)return;if(el.textContent!==val){el.textContent=val}}
+function patchBar(el,pct){if(!el)return;var w=Math.min(100,Math.max(0,pct)).toFixed(2)+'%';if(el.style.width!==w)el.style.width=w}
+
+/* ═══════════════════════════════════
+   VIEW ROUTER — con patching inteligente
+   ═══════════════════════════════════ */
+function renderView(){
+  var c=document.getElementById('dashboardContent');
+  if(!state.servers.length){
+    if(c.getAttribute('data-view')!=='empty'){
+      c.setAttribute('data-view','empty');
+      c.innerHTML='<div class="empty-state"><div class="icon-big">📡</div><h3>Sin servidores configurados</h3><p>Agrega la IP o URL de un servidor con Glances activo.</p></div>';
+    }
+    return;
+  }
+  if(state.view==='detail'&&state.activeServer){
+    c.setAttribute('data-view','detail');
+    renderDetail(c);
+  } else {
+    // Home grid: construir 1 vez, después solo patchear
+    if(c.getAttribute('data-view')!=='home' || !c.querySelector('.server-grid')){
+      c.setAttribute('data-view','home');
+      buildHomeGrid(c);
+    } else {
+      patchHomeGrid(c);
+    }
+  }
+}
+
+/* ═══════════════════════════════════
+   HOME GRID — Construcción inicial
+   ═══════════════════════════════════ */
+function _calcNetTotals(s) {
+  var net = (s.data && Array.isArray(s.data.network)) ? s.data.network : [];
+  var tx = 0, rx = 0;
+  net.forEach(function(n) { tx += (n.tx || 0); rx += (n.rx || 0); });
+  return { tx: tx, rx: rx };
+}
+
+function buildHomeGrid(c){
+  var h='<div class="server-grid">';
+  state.servers.forEach(function(s){ h += _buildSingleCard(s); });
+  h+='</div>';
+  c.innerHTML=h;
+}
+
+/* ═══════════════════════════════════
+   HOME GRID — Patching quirúrgico
+   Solo actualiza los valores, sin tocar el DOM
+   Reconstruye tarjetas individuales si cambian de estado
+   ═══════════════════════════════════ */
+function _buildSingleCard(s) {
+  var cls = s.status==='offline' ? ' offline-card' : s.status==='loading' ? ' loading-card' : '';
+  var h = '<div class="server-summary' + cls + '" onclick="openDetail(' + s.id + ')" id="sc-' + s.id + '">';
+
+  h += '<div class="summary-header"><div class="summary-name"><span class="status-indicator ' + s.status + '" data-key="si-' + s.id + '"></span>' + escHtml(s.name) + '</div>';
+  h += '<div class="summary-actions"><button class="sa-edit" onclick="event.stopPropagation();openEditModal(' + s.id + ')" title="Editar">✏️</button><button class="sa-remove" onclick="event.stopPropagation();removeServer(' + s.id + ')" title="Eliminar">✕</button></div></div>';
+  h += '<div class="summary-meta">' + apiBadge(s.apiVersion) + ' <span>' + escHtml(getAddrLabel(s)) + '</span></div>';
+
+  if (s.status === 'online' && s.data) {
+    var cpu=s.data.cpu||{}, mem=s.data.mem||{}, swap=s.data.memswap||{}, sys=s.data.system||{}, up=s.data.uptime||'--';
+    var cpuP=cpu.total!=null?cpu.total:0, memP=mem.percent!=null?mem.percent:0, swapP=swap.percent!=null?swap.percent:0;
+    var cC=pctColor(cpuP,'var(--accent-cyan)'), mC=pctColor(memP,'var(--accent-green)'), sC=pctColor(swapP,'var(--accent-purple)');
+    var nt=_calcNetTotals(s);
+
+    h += '<div class="summary-metrics">';
+    h += '<div class="summary-metric"><div class="sm-label">CPU</div><div class="sm-value" style="color:'+cC+'" data-key="hc-'+s.id+'">'+cpuP.toFixed(1)+'%</div><div class="sm-bar"><div class="sm-bar-fill" data-key="hb-cpu-'+s.id+'" style="width:'+cpuP+'%;background:'+cC+'"></div></div></div>';
+    h += '<div class="summary-metric"><div class="sm-label">RAM</div><div class="sm-value" style="color:'+mC+'" data-key="hm-'+s.id+'">'+memP.toFixed(1)+'%</div><div class="sm-bar"><div class="sm-bar-fill" data-key="hb-mem-'+s.id+'" style="width:'+memP+'%;background:'+mC+'"></div></div></div>';
+    h += '<div class="summary-metric"><div class="sm-label">SWAP</div><div class="sm-value" style="color:'+sC+'" data-key="hs-'+s.id+'">'+swapP.toFixed(1)+'%</div><div class="sm-bar"><div class="sm-bar-fill" data-key="hb-swap-'+s.id+'" style="width:'+swapP+'%;background:'+sC+'"></div></div></div>';
+    h += '</div>';
+
+    h += '<div class="summary-net"><span class="sn-label">🌐 Tráfico</span><span class="sn-values">';
+    h += '<span class="sn-up" data-key="hn-tx-'+s.id+'">↑ '+fmtRate(nt.tx)+'</span>';
+    h += '<span class="sn-down" data-key="hn-rx-'+s.id+'">↓ '+fmtRate(nt.rx)+'</span>';
+    h += '</span></div>';
+
+    h += '<div class="summary-footer"><span class="sf-info">🖥️ '+escHtml(sys.hostname||'--')+' · ⏱ <span data-key="hu-'+s.id+'">'+escHtml(up)+'</span></span><span class="sf-open">Ver detalle →</span></div>';
+  } else if (s.status === 'loading') {
+    h += '<div class="summary-state"><div class="state-icon" style="animation:pulse-dot 1.5s ease infinite">⏳</div><div class="state-msg">Conectando...</div></div>';
+  } else {
+    h += '<div class="summary-state"><div class="state-icon">❌</div><div class="state-msg">Sin conexión</div></div>';
+    h += '<div class="summary-footer"><span class="sf-info" style="color:var(--accent-red)">Verifica la configuración</span><span class="sf-open">Editar →</span></div>';
+  }
+  h += '</div>';
+  return h;
+}
+
+function patchHomeGrid(c){
+  var grid = c.querySelector('.server-grid');
+  if (!grid) { buildHomeGrid(c); return; }
+
+  state.servers.forEach(function(s){
+    var card = document.getElementById('sc-' + s.id);
+
+    // Si no existe la tarjeta (servidor nuevo), reconstruir todo el grid
+    if (!card) { buildHomeGrid(c); return; }
+
+    // Detectar si la tarjeta necesita reconstruirse
+    // (cambió de estado: loading→online, offline→online, online→offline, etc.)
+    var hasMetrics = !!c.querySelector('[data-key="hc-' + s.id + '"]');
+    var isOnline = s.status === 'online' && s.data;
+    var needsRebuild = (isOnline && !hasMetrics) || (!isOnline && hasMetrics);
+
+    if (needsRebuild) {
+      // Reconstruir solo esta tarjeta, sin tocar las demás
+      var temp = document.createElement('div');
+      temp.innerHTML = _buildSingleCard(s);
+      var newCard = temp.firstChild;
+      card.parentNode.replaceChild(newCard, card);
+      return;
+    }
+
+    // Actualizar indicador de estado
+    var si = c.querySelector('[data-key="si-' + s.id + '"]');
+    if (si) si.className = 'status-indicator ' + s.status;
+
+    // Actualizar clase de la tarjeta
+    var wantClass = 'server-summary';
+    if (s.status === 'offline') wantClass += ' offline-card';
+    else if (s.status === 'loading') wantClass += ' loading-card';
+    if (card.className !== wantClass) card.className = wantClass;
+
+    // Si no está online, no hay métricas que patchear
+    if (!isOnline) return;
+
+    var cpu=s.data.cpu||{}, mem=s.data.mem||{}, swap=s.data.memswap||{};
+    var cpuP=cpu.total!=null?cpu.total:0, memP=mem.percent!=null?mem.percent:0, swapP=swap.percent!=null?swap.percent:0;
+    var cC=pctColor(cpuP,'var(--accent-cyan)'), mC=pctColor(memP,'var(--accent-green)'), sC=pctColor(swapP,'var(--accent-purple)');
+    var nt=_calcNetTotals(s);
+
+    function q(k){return c.querySelector('[data-key="'+k+'"]')}
+
+    // CPU
+    var cpuEl=q('hc-'+s.id);
+    if(cpuEl){patchText(cpuEl,cpuP.toFixed(1)+'%');cpuEl.style.color=cC}
+    var cpuBar=q('hb-cpu-'+s.id);
+    if(cpuBar){patchBar(cpuBar,cpuP);cpuBar.style.background=cC}
+
+    // RAM
+    var memEl=q('hm-'+s.id);
+    if(memEl){patchText(memEl,memP.toFixed(1)+'%');memEl.style.color=mC}
+    var memBar=q('hb-mem-'+s.id);
+    if(memBar){patchBar(memBar,memP);memBar.style.background=mC}
+
+    // SWAP
+    var swapEl=q('hs-'+s.id);
+    if(swapEl){patchText(swapEl,swapP.toFixed(1)+'%');swapEl.style.color=sC}
+    var swapBar=q('hb-swap-'+s.id);
+    if(swapBar){patchBar(swapBar,swapP);swapBar.style.background=sC}
+
+    // Network
+    patchText(q('hn-tx-'+s.id),'↑ '+fmtRate(nt.tx));
+    patchText(q('hn-rx-'+s.id),'↓ '+fmtRate(nt.rx));
+
+    // Uptime
+    patchText(q('hu-'+s.id), s.data.uptime||'--');
+  });
+}
+
+/* ═══════════════════════════════════
+   DETAIL VIEW — Dashboard completo
+   ═══════════════════════════════════ */
+function renderDetail(c){
+  var server=state.servers.find(function(s){return s.id===state.activeServer});
+  if(!server){goHome();return}
+  var addr=escHtml(getAddrLabel(server));
+
+  if(server.status==='loading'){
+    c.innerHTML='<div class="back-bar"><button class="btn-back" onclick="goHome()">← Servidores</button><div class="detail-title">'+escHtml(server.name)+'</div></div><div class="empty-state"><div class="icon-big" style="animation:pulse-dot 1.5s ease infinite">⏳</div><h3>Conectando...</h3><p>'+addr+'</p></div>';return;
+  }
+  if(server.status==='offline'||!server.data){
+    c.innerHTML='<div class="back-bar"><button class="btn-back" onclick="goHome()">← Servidores</button><div class="detail-title">'+escHtml(server.name)+'</div></div><div class="empty-state"><div class="icon-big" style="border-color:var(--accent-red)">❌</div><h3>Sin conexión</h3><p><a href="#" onclick="openEditModal('+server.id+');return false" style="color:var(--accent-blue);text-decoration:underline">Editar configuración</a></p></div>';return;
+  }
+
+  // Patch existing
+  var existing=c.querySelector('#mainDashboard');
+  if(existing&&c.getAttribute('data-server-id')===String(server.id)){patchDashboard(c,server);return}
+
+  // Build
+  c.setAttribute('data-server-id',String(server.id));
+  var backBar='<div class="back-bar"><button class="btn-back" onclick="goHome()">← Servidores</button><div class="detail-title"><span class="status-indicator '+server.status+'"></span>'+escHtml(server.name)+' '+apiBadge(server.apiVersion)+' <span style="font-family:\'JetBrains Mono\';font-size:13px;font-weight:400;color:var(--text-muted)">'+addr+'</span></div></div>';
+  c.innerHTML=backBar;
+  var wrap=document.createElement('div');c.appendChild(wrap);
+  buildDashboard(wrap,server);
+}
+
+/* ── Full Dashboard Builder ── */
+function buildDashboard(container,server){
+  var d=server.data,cpu=d.cpu||{},mem=d.mem||{},swap=d.memswap||{},load=d.load||{},sys=d.system||{};
+  var uptime=d.uptime||'--',fs=Array.isArray(d.fs)?d.fs:[],net=Array.isArray(d.network)?d.network:[];
+  var sensors=Array.isArray(d.sensors)?d.sensors:[],procs=Array.isArray(d.processlist)?d.processlist:[];
+  var diskio=Array.isArray(d.diskio)?d.diskio:[],percpu=Array.isArray(d.percpu)?d.percpu:[];
+  var ipInfo=d.ip||{};
+  var cpuP=cpu.total!=null?cpu.total:0,memP=mem.percent!=null?mem.percent:0,swapP=swap.percent!=null?swap.percent:0;
+  var topProcs=procs.slice().sort(function(a,b){return(b.cpu_percent||0)-(a.cpu_percent||0)}).slice(0,8);
+  var h='<div class="dashboard" id="mainDashboard">';
+
+  // Sistema
+  h+='<div class="card blue"><div class="card-header"><div class="card-title"><span class="icon blue">🖥️</span> Sistema</div>'+apiBadge(server.apiVersion)+'</div><div class="metric-rows">';
+  h+='<div class="metric-row"><span class="label">Hostname</span><span class="value" data-key="sys-hostname">'+escHtml(sys.hostname||'--')+'</span></div>';
+  h+='<div class="metric-row"><span class="label">OS</span><span class="value" data-key="sys-os">'+escHtml((sys.os_name||'--')+' '+(sys.os_version||''))+'</span></div>';
+  if(sys.linux_distro||sys.platform)h+='<div class="metric-row"><span class="label">Plataforma</span><span class="value" data-key="sys-plat">'+escHtml(sys.linux_distro||sys.platform)+'</span></div>';
+  h+='<div class="metric-row"><span class="label">Uptime</span><span class="value" data-key="sys-uptime">'+escHtml(uptime)+'</span></div>';
+  if(ipInfo&&ipInfo.address)h+='<div class="metric-row"><span class="label">IP Pública</span><span class="value" data-key="sys-ip">'+escHtml(ipInfo.address)+'</span></div>';
+  h+='</div></div>';
+
+  // CPU
+  h+='<div class="card blue"><div class="card-header"><div class="card-title"><span class="icon blue">⚙️</span> CPU</div><div class="card-value blue" data-key="cpu-total">'+cpuP.toFixed(1)+'%</div></div>';
+  h+='<div class="progress-bar"><div class="progress-fill blue" data-key="bar-cpu" style="width:'+cpuP+'%"></div></div><div class="metric-rows" style="margin-top:14px">';
+  h+='<div class="metric-row"><span class="label">Usuario</span><span class="value" data-key="cpu-user">'+(cpu.user||0).toFixed(1)+'%</span></div>';
+  h+='<div class="metric-row"><span class="label">Sistema</span><span class="value" data-key="cpu-sys">'+(cpu.system||0).toFixed(1)+'%</span></div>';
+  if(cpu.iowait!==undefined)h+='<div class="metric-row"><span class="label">I/O Wait</span><span class="value" data-key="cpu-iowait">'+(cpu.iowait||0).toFixed(1)+'%</span></div>';
+  h+='<div class="metric-row"><span class="label">Idle</span><span class="value" data-key="cpu-idle">'+(cpu.idle||0).toFixed(1)+'%</span></div>';
+  if(cpu.steal!==undefined)h+='<div class="metric-row"><span class="label">Steal</span><span class="value" data-key="cpu-steal">'+(cpu.steal||0).toFixed(1)+'%</span></div>';
+  h+='</div></div>';
+
+  // Per CPU
+  if(percpu.length>0){
+    h+='<div class="card purple"><div class="card-header"><div class="card-title"><span class="icon purple">🧮</span> CPU por Núcleo</div><div style="font-size:12px;color:var(--text-muted)">'+percpu.length+' núcleos</div></div><div class="metric-rows">';
+    percpu.forEach(function(c,i){var v=c.total!=null?c.total:0;h+='<div class="metric-row"><span class="label">Core '+i+'</span><span class="value" style="display:flex;align-items:center;gap:8px"><span data-key="pcpu-'+i+'">'+v.toFixed(1)+'</span>%<span style="width:60px;height:5px;background:rgba(255,255,255,0.05);border-radius:99px;display:inline-block;overflow:hidden"><span data-key="bar-pcpu-'+i+'" style="display:block;height:100%;width:'+v+'%;background:var(--gradient-purple);border-radius:99px"></span></span></span></div>'});
+    h+='</div></div>';
+  }
+
+  // Memory
+  h+='<div class="card green"><div class="card-header"><div class="card-title"><span class="icon green">🧠</span> Memoria RAM</div><div class="card-value green" data-key="mem-pct">'+memP.toFixed(1)+'%</div></div>';
+  h+='<div class="progress-bar"><div class="progress-fill green" data-key="bar-mem" style="width:'+memP+'%"></div></div><div class="metric-rows" style="margin-top:14px">';
+  h+='<div class="metric-row"><span class="label">Total</span><span class="value" data-key="mem-total">'+fmtBytes(mem.total)+'</span></div>';
+  h+='<div class="metric-row"><span class="label">Usada</span><span class="value" data-key="mem-used">'+fmtBytes(mem.used)+'</span></div>';
+  h+='<div class="metric-row"><span class="label">Libre</span><span class="value" data-key="mem-free">'+fmtBytes(mem.free)+'</span></div>';
+  if(mem.cached!==undefined)h+='<div class="metric-row"><span class="label">Caché</span><span class="value" data-key="mem-cached">'+fmtBytes(mem.cached)+'</span></div>';
+  if(mem.buffers!==undefined)h+='<div class="metric-row"><span class="label">Buffers</span><span class="value" data-key="mem-buffers">'+fmtBytes(mem.buffers)+'</span></div>';
+  h+='</div></div>';
+
+  // Swap
+  h+='<div class="card purple"><div class="card-header"><div class="card-title"><span class="icon purple">💾</span> Swap</div><div class="card-value purple" data-key="swap-pct">'+swapP.toFixed(1)+'%</div></div>';
+  h+='<div class="progress-bar"><div class="progress-fill purple" data-key="bar-swap" style="width:'+swapP+'%"></div></div><div class="metric-rows" style="margin-top:14px">';
+  h+='<div class="metric-row"><span class="label">Total</span><span class="value" data-key="swap-total">'+fmtBytes(swap.total)+'</span></div>';
+  h+='<div class="metric-row"><span class="label">Usada</span><span class="value" data-key="swap-used">'+fmtBytes(swap.used)+'</span></div>';
+  h+='<div class="metric-row"><span class="label">Libre</span><span class="value" data-key="swap-free">'+fmtBytes(swap.free)+'</span></div>';
+  h+='</div></div>';
+
+  // Load
+  h+='<div class="card blue"><div class="card-header"><div class="card-title"><span class="icon cyan">📊</span> Carga del Sistema</div><span data-key="load-badge">'+getBadge(cpuP)+'</span></div><div class="metric-rows">';
+  h+='<div class="metric-row"><span class="label">1 min</span><span class="value" data-key="load-1">'+(load.min1!=null?load.min1.toFixed(2):'--')+'</span></div>';
+  h+='<div class="metric-row"><span class="label">5 min</span><span class="value" data-key="load-5">'+(load.min5!=null?load.min5.toFixed(2):'--')+'</span></div>';
+  h+='<div class="metric-row"><span class="label">15 min</span><span class="value" data-key="load-15">'+(load.min15!=null?load.min15.toFixed(2):'--')+'</span></div>';
+  if(load.cpucore)h+='<div class="metric-row"><span class="label">Cores</span><span class="value" data-key="load-cores">'+load.cpucore+'</span></div>';
+  h+='</div></div>';
+
+  // Sensors
+  if(sensors.length>0){h+='<div class="card red"><div class="card-header"><div class="card-title"><span class="icon red">🌡️</span> Sensores</div></div><div class="metric-rows">';sensors.forEach(function(s,i){var u=s.unit||'';if(u==='C')u='°C';h+='<div class="metric-row"><span class="label">'+escHtml(s.label||'--')+'</span><span class="value" data-key="sensor-'+i+'">'+(s.value!=null?s.value.toFixed(1)+u:'--')+'</span></div>'});h+='</div></div>'}
+
+  // FS
+  if(fs.length>0){h+='<div class="card green span-2"><div class="card-header"><div class="card-title"><span class="icon green">📁</span> Sistemas de Archivos</div></div><div class="metric-rows">';fs.forEach(function(f,i){var pct=f.percent||0,clr=pct>90?'var(--accent-red)':pct>70?'var(--accent-yellow)':'var(--accent-green)';h+='<div class="metric-row" style="flex-wrap:wrap;gap:6px"><span class="label" style="min-width:180px">'+escHtml(f.mnt_point||f.mountpoint||'--')+'</span><span style="flex:1;display:flex;align-items:center;gap:10px"><span style="flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden"><span data-key="bar-fs-'+i+'" style="display:block;height:100%;width:'+pct+'%;background:'+clr+';border-radius:99px"></span></span><span class="value" data-key="fs-pct-'+i+'" style="min-width:44px;text-align:right">'+pct.toFixed(0)+'%</span></span><span data-key="fs-bytes-'+i+'" style="font-size:11px;color:var(--text-muted);font-family:JetBrains Mono,monospace;width:100%;text-align:right">'+fmtBytes(f.used)+' / '+fmtBytes(f.size)+'</span></div>'});h+='</div></div>'}
+
+  // Network
+  if(net.length>0){h+='<div class="card blue span-2"><div class="card-header"><div class="card-title"><span class="icon cyan">🌐</span> Red</div></div><div class="metric-rows">';net.forEach(function(n,i){h+='<div class="metric-row"><span class="label">'+escHtml(n.interface_name||n.key||'--')+'</span><span class="value" style="display:flex;gap:16px;flex-wrap:wrap"><span style="color:var(--accent-green)" data-key="net-tx-'+i+'">↑ '+fmtRate(n.tx)+'</span><span style="color:var(--accent-blue)" data-key="net-rx-'+i+'">↓ '+fmtRate(n.rx)+'</span></span></div>'});h+='</div></div>'}
+
+  // Disk I/O
+  if(diskio.length>0){h+='<div class="card purple"><div class="card-header"><div class="card-title"><span class="icon yellow">💿</span> Disco I/O</div></div><div class="metric-rows">';diskio.forEach(function(dd,i){h+='<div class="metric-row"><span class="label">'+escHtml(dd.disk_name||dd.key||'--')+'</span><span class="value" style="display:flex;gap:14px"><span style="color:var(--accent-green)" data-key="dio-r-'+i+'">R '+fmtRate(dd.read_bytes)+'</span><span style="color:var(--accent-purple)" data-key="dio-w-'+i+'">W '+fmtRate(dd.write_bytes)+'</span></span></div>'});h+='</div></div>'}
+
+  // Processes
+  if(topProcs.length>0){
+    h+='<div class="card red span-2"><div class="card-header"><div class="card-title"><span class="icon pink">🔄</span> Procesos (Top 8)</div><span data-key="proc-count" style="font-size:12px;color:var(--text-muted)">'+procs.length+' total</span></div>';
+    h+='<table class="process-table"><thead><tr><th>PID</th><th>Nombre</th><th>CPU %</th><th>MEM %</th><th>Status</th></tr></thead><tbody>';
+    topProcs.forEach(function(p,i){h+='<tr><td data-key="p-pid-'+i+'">'+(p.pid||'--')+'</td><td style="color:var(--text-primary)" data-key="p-name-'+i+'">'+escHtml(p.name||'--')+'</td><td style="color:'+((p.cpu_percent||0)>50?'var(--accent-red)':'var(--accent-cyan)')+'" data-key="p-cpu-'+i+'">'+(p.cpu_percent||0).toFixed(1)+'%</td><td data-key="p-mem-'+i+'">'+(p.memory_percent||0).toFixed(1)+'%</td><td data-key="p-stat-'+i+'">'+escHtml(p.status||'--')+'</td></tr>'});
+    h+='</tbody></table></div>';
+  }
+
+  h+='</div>';
+  container.innerHTML=h;
+}
+
+/* ── Patch Dashboard (surgical update) ── */
+function patchDashboard(c,server){
+  var d=server.data,cpu=d.cpu||{},mem=d.mem||{},swap=d.memswap||{},load=d.load||{};
+  var uptime=d.uptime||'--',fs=Array.isArray(d.fs)?d.fs:[],net=Array.isArray(d.network)?d.network:[];
+  var sensors=Array.isArray(d.sensors)?d.sensors:[],procs=Array.isArray(d.processlist)?d.processlist:[];
+  var diskio=Array.isArray(d.diskio)?d.diskio:[],percpu=Array.isArray(d.percpu)?d.percpu:[];
+  var cpuP=cpu.total!=null?cpu.total:0,memP=mem.percent!=null?mem.percent:0,swapP=swap.percent!=null?swap.percent:0;
+  var topProcs=procs.slice().sort(function(a,b){return(b.cpu_percent||0)-(a.cpu_percent||0)}).slice(0,8);
+  function q(k){return c.querySelector('[data-key="'+k+'"]')}
+
+  patchText(q('sys-uptime'),uptime);
+  patchText(q('cpu-total'),cpuP.toFixed(1)+'%');patchBar(q('bar-cpu'),cpuP);
+  patchText(q('cpu-user'),(cpu.user||0).toFixed(1)+'%');patchText(q('cpu-sys'),(cpu.system||0).toFixed(1)+'%');
+  if(q('cpu-iowait'))patchText(q('cpu-iowait'),(cpu.iowait||0).toFixed(1)+'%');
+  patchText(q('cpu-idle'),(cpu.idle||0).toFixed(1)+'%');
+  if(q('cpu-steal'))patchText(q('cpu-steal'),(cpu.steal||0).toFixed(1)+'%');
+  percpu.forEach(function(cc,i){var v=cc.total!=null?cc.total:0;patchText(q('pcpu-'+i),v.toFixed(1));patchBar(q('bar-pcpu-'+i),v)});
+  patchText(q('mem-pct'),memP.toFixed(1)+'%');patchBar(q('bar-mem'),memP);patchText(q('mem-used'),fmtBytes(mem.used));patchText(q('mem-free'),fmtBytes(mem.free));
+  if(q('mem-cached'))patchText(q('mem-cached'),fmtBytes(mem.cached));if(q('mem-buffers'))patchText(q('mem-buffers'),fmtBytes(mem.buffers));
+  patchText(q('swap-pct'),swapP.toFixed(1)+'%');patchBar(q('bar-swap'),swapP);patchText(q('swap-used'),fmtBytes(swap.used));patchText(q('swap-free'),fmtBytes(swap.free));
+  patchText(q('load-1'),load.min1!=null?load.min1.toFixed(2):'--');patchText(q('load-5'),load.min5!=null?load.min5.toFixed(2):'--');patchText(q('load-15'),load.min15!=null?load.min15.toFixed(2):'--');
+  var be=q('load-badge');if(be){var nb=getBadge(cpuP);if(be.innerHTML!==nb)be.innerHTML=nb}
+  sensors.forEach(function(s,i){var u=s.unit||'';if(u==='C')u='°C';patchText(q('sensor-'+i),s.value!=null?s.value.toFixed(1)+u:'--')});
+  fs.forEach(function(f,i){var pct=f.percent||0,clr=pct>90?'var(--accent-red)':pct>70?'var(--accent-yellow)':'var(--accent-green)';patchText(q('fs-pct-'+i),pct.toFixed(0)+'%');patchText(q('fs-bytes-'+i),fmtBytes(f.used)+' / '+fmtBytes(f.size));var bar=q('bar-fs-'+i);if(bar){patchBar(bar,pct);if(bar.style.background!==clr)bar.style.background=clr}});
+  net.forEach(function(n,i){patchText(q('net-tx-'+i),'↑ '+fmtRate(n.tx));patchText(q('net-rx-'+i),'↓ '+fmtRate(n.rx))});
+  diskio.forEach(function(dd,i){patchText(q('dio-r-'+i),'R '+fmtRate(dd.read_bytes));patchText(q('dio-w-'+i),'W '+fmtRate(dd.write_bytes))});
+  patchText(q('proc-count'),procs.length+' total');
+  topProcs.forEach(function(p,i){patchText(q('p-pid-'+i),String(p.pid||'--'));patchText(q('p-name-'+i),p.name||'--');var cpuCell=q('p-cpu-'+i);if(cpuCell){patchText(cpuCell,(p.cpu_percent||0).toFixed(1)+'%');cpuCell.style.color=(p.cpu_percent||0)>50?'var(--accent-red)':'var(--accent-cyan)'}patchText(q('p-mem-'+i),(p.memory_percent||0).toFixed(1)+'%');patchText(q('p-stat-'+i),p.status||'--')});
+}
+</script>
+</body>
+</html>
